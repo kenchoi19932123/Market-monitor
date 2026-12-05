@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Market Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1520;--panel:#152232;--line:#2b3b4b;--ink:#f0f4f7;--muted:#a3b5c4;--mint:#91e4be;--red:#faa39c;--accent:#63caba}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header,main{max-width:1480px;margin:auto;padding:0 26px}header{padding-top:22px}.mast,.split,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.identity{display:flex;align-items:center;gap:12px}.logo{background:var(--mint);color:#0d241f;border-radius:12px;width:40px;height:40px;display:grid;place-items:center;font-weight:900;font-size:22px}strong{font-weight:650}.muted,small{color:var(--muted)}a{color:var(--mint);text-underline-offset:3px}button,input,select,textarea{font:inherit;color:inherit;background:#101c2a;border:1px solid var(--line);border-radius:8px;padding:8px 11px}button{cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--mint);color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}button.primary{background:var(--mint);color:#0d241f;border-color:var(--mint);font-weight:700}nav{display:flex;gap:8px;overflow:auto;margin-top:22px;padding-bottom:10px;border-bottom:1px solid var(--line)}nav button{white-space:nowrap}main{padding-top:23px;padding-bottom:45px}h1{font-size:clamp(30px,4vw,44px);letter-spacing:-.045em;margin:0}h2{font-size:18px;margin:0 0 14px}h3,p{margin:0 0 10px}h3{font-size:15px}p:last-child{margin-bottom:0}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:12px;color:var(--mint);font-weight:700}.hero{margin-bottom:20px}.grid{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:16px}.grid.equal{grid-template-columns:repeat(2,minmax(0,1fr))}.stack{display:grid;gap:16px;align-content:start}.card,.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.tile{display:block;text-align:left;color:inherit;width:100%}.tile strong{font-size:21px;display:block;font-variant-numeric:tabular-nums}.pos{color:var(--mint)}.neg{color:var(--red)}.badge{padding:5px 9px;border:1px solid var(--line);border-radius:100px;color:#ffd493;font-size:13px;white-space:nowrap}.table{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:13px;color:var(--muted)}td button{padding:3px 8px}tr:last-child td{border-bottom:0}form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}label{display:grid;gap:4px;flex:1;min-width:105px}textarea{width:100%;resize:vertical}form button{align-self:end}input{min-width:0;width:100%}canvas{width:100%;display:block;height:290px}.chartinfo{min-height:24px;font-variant-numeric:tabular-nums}.heat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.heat button{text-align:left;min-height:68px}.bar{display:flex;height:10px;background:#293647;border-radius:8px;overflow:hidden;margin:12px 0}.bar span{height:100%}.calendar{display:grid;gap:9px}.item{padding:9px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.empty{color:var(--muted);padding:9px 0}dialog{width:min(570px,calc(100% - 30px));background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:22px}dialog::backdrop{background:#050c15c9}.status{min-height:22px;margin-top:8px;color:var(--mint)}.tight{margin:0}.selection{font-weight:700;color:var(--mint)}@media(max-width:850px){.grid,.grid.equal{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}header,main{padding-left:15px;padding-right:15px}}@media(prefers-reduced-motion:no-preference){button{transition:border-color .12s,color .12s}}
+</style></head>
+<body><header><div class="mast"><div class="identity"><div class="logo" aria-hidden="true">M</div><div><strong>Market Desk</strong><div class="muted">Personal trading workspace</div></div></div><div class="tools"><span class="badge" id="source"></span><button id="data">Data &amp; backup</button></div></div><nav id="nav" aria-label="Workspace"></nav></header><main id="app"></main><p id="status" class="status" role="status" style="max-width:1480px;margin:0 auto;padding:0 26px"></p>
+<dialog id="dialog"><div class="split"><h2 class="tight">Data &amp; backup</h2><button id="close">Close</button></div><p>Import a JSON market snapshot using the example as a template. Quotes, rankings, and alerts update when you import a snapshot. Watchlists, journal entries, and alerts are saved in this browser.</p><div class="tools"><button id="example">Download snapshot example</button><button id="backup">Export workspace</button></div><form id="importForm"><label>Snapshot or workspace backup<input type="file" id="importFile" accept=".json,application/json" required></label><button class="primary">Import</button></form><p id="importStatus" role="status"></p></dialog>
+<script>
+"use strict";
+const demoDate = "2025-01-31";
+const watchSeed = ["NASDAQ:NVDA","NASDAQ:AAPL","NASDAQ:MSFT","NASDAQ:AMZN"];
+const sample = [
+ ["AMEX:SPY","S&P 500 ETF","Index",603.18,0.84],["NASDAQ:QQQ","Nasdaq 100 ETF","Index",523.78,1.31],["AMEX:IWM","Russell 2000 ETF","Index",225.32,-0.44],["AMEX:DIA","Dow Jones ETF","Index",445.63,0.22],
+ ["AMEX:XLK","Technology","Sector",236.21,1.65],["AMEX:XLC","Communication services","Sector",99.8,1.12],["AMEX:XLY","Consumer discretionary","Sector",225.41,0.91],["AMEX:XLF","Financials","Sector",49.67,0.36],["AMEX:XLE","Energy","Sector",87.24,-0.52],["AMEX:XLV","Health care","Sector",146.48,-0.87],
+ ["NASDAQ:NVDA","NVIDIA","Semiconductors",125.82,2.43],["NASDAQ:AAPL","Apple","Consumer electronics",236.17,-0.73],["NASDAQ:MSFT","Microsoft","Software",415.06,1.23],["NASDAQ:AMZN","Amazon","Retail",235.78,0.96],["NASDAQ:AMD","Advanced Micro Devices","Semiconductors",117.11,-1.64],["NASDAQ:META","Meta Platforms","Interactive media",687.43,1.47],["NYSE:JPM","JPMorgan Chase","Banks",267.30,0.32],["NYSE:XOM","Exxon Mobil","Energy",109.53,-1.3],["NASDAQ:AVGO","Broadcom","Semiconductors",219.62,1.9],["NYSE:CRM","Salesforce","Software",341.54,0.62]
+];
+function demoHistory(last, change, seed) {
+  const previous = last / (1 + change / 100);
+  return Array.from({length:91}, (_, i) => {
+    const date = new Date(Date.UTC(2025,0,31 - 90 + i)).toISOString().slice(0,10);
+    const close = i === 90 ? last : i === 89 ? previous : +(previous * (0.85 + i * .00165 + Math.sin(i * .31 + seed) * .019 + Math.cos(i * 1.64 + seed) * .009)).toFixed(2);
+    return {date,close,volume:Math.round((1.6 + Math.abs(Math.sin(i + seed)) * 4) * 1e6)};
+  });
+}
+const demo = {label:"Sample data",asOf:demoDate,demo:true,symbols:sample.map(([symbol,name,group,price,change],i)=>({
+  symbol,name,group,price,change,history:demoHistory(price,change,i),
+  fundamentals:group==="Index"||group==="Sector"?{}:{"Market cap":(168+i*31)+"B","P/E":(18+i*2.3).toFixed(1)+"×","Revenue growth":(6+i*1.4).toFixed(1)+"%","EPS growth":(4+i*0.8).toFixed(1)+"%"}
+})),events:[
+  {date:"2025-02-04",type:"Earnings",title:"AMD quarterly report",symbol:"NASDAQ:AMD"},
+  {date:"2025-02-06",type:"Earnings",title:"Amazon quarterly report",symbol:"NASDAQ:AMZN"},
+  {date:"2025-02-07",type:"Economic",title:"US employment report"},
+  {date:"2025-02-12",type:"Economic",title:"US consumer price index"}
+],themes:[{name:"Semiconductors",symbols:["NASDAQ:NVDA","NASDAQ:AMD","NASDAQ:AVGO"]},{name:"Mega-cap growth",symbols:watchSeed}],reports:[{symbol:"NASDAQ:NVDA",type:"News",title:"Sample headline: semiconductor shares lead the session",date:demoDate},{symbol:"NASDAQ:MSFT",type:"Analyst action",title:"Sample rating change: software coverage update",date:demoDate}]};
+const defaults = {snapshot:demo,watch:[...watchSeed],alerts:[],journal:[],selected:watchSeed[0],view:"market",range:30};
+const storageKey="market-desk-workspace-v1";
+const qs=(selector)=>document.querySelector(selector);
+const esc=(value)=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const code=(symbol)=>symbol.split(":").at(-1);
+const num=(value)=>Number.isFinite(value)?new Intl.NumberFormat("en-US",{maximumFractionDigits:2,minimumFractionDigits:2}).format(value):"—";
+const pct=(value)=>Number.isFinite(value)?'<span class="'+(value>=0?"pos":"neg")+'">'+(value>0?"+":"")+num(value)+"%</span>":"—";
+const finite=(value)=>typeof value==="number"&&Number.isFinite(value);
+const dateOK=(value)=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+const symbolOK=(value)=>typeof value==="string"&&/^(?:[A-Z0-9._-]+:)?[A-Z0-9._/-]{1,24}$/.test(value);
+const isObj=(value)=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+const textOK=(value)=>typeof value==="string";
+function checkedSnapshot(s){
+  if(!isObj(s)||!Array.isArray(s.symbols)||!s.symbols.length||!dateOK(s.asOf)) throw Error("A snapshot needs an asOf date (YYYY-MM-DD) and a nonempty symbols array.");
+  if(s.label!==undefined&&!textOK(s.label)) throw Error("The snapshot label must be text.");
+  const seen=new Set();
+  for(const x of s.symbols){
+    if(!isObj(x)||!symbolOK(x.symbol)||seen.has(x.symbol)||!finite(x.price)||x.price<=0||!finite(x.change)||!textOK(x.name)||!textOK(x.group)) throw Error("Each symbol needs a unique ticker, name, group, positive price, and numeric change.");
+    seen.add(x.symbol);
+    if(x.history!==undefined&&(!Array.isArray(x.history)||x.history.some((p,i)=>!isObj(p)||!dateOK(p.date)||p.date>s.asOf||!finite(p.close)||p.close<=0||(i&&p.date<=x.history[i-1].date)))) throw Error("History must have positive closes and unique, ascending dates up to the snapshot date.");
+    if(x.fundamentals!==undefined&&(!isObj(x.fundamentals)||Object.values(x.fundamentals).some(v=>!textOK(v)&&!finite(v)))) throw Error("Fundamentals must be a map of text or numeric values.");
+  }
+  for(const key of ["events","reports","themes"]){
+    if(s[key]===undefined) continue;
+    if(!Array.isArray(s[key])) throw Error(key+" must be an array.");
+    for(const x of s[key]){
+      const valid=isObj(x)&&(key==="themes"?textOK(x.name)&&Array.isArray(x.symbols)&&x.symbols.every(symbolOK):dateOK(x.date)&&textOK(x.title)&&textOK(x.type)&&(!x.symbol||symbolOK(x.symbol)));
+      if(!valid) throw Error("Invalid "+key+" entry.");
+      if(key==="reports"&&x.url&&(!textOK(x.url)||!/^https?:\/\//i.test(x.url))) throw Error("Report links must use HTTP or HTTPS.");
+    }
+  }
+  return s;
+}
+function checkedWorkspace(w){
+  if(!isObj(w)) throw Error("Invalid workspace.");
+  checkedSnapshot(w.snapshot);
+  if(!Array.isArray(w.watch)||w.watch.some(x=>!symbolOK(x))||new Set(w.watch).size!==w.watch.length) throw Error("Invalid workspace watchlist.");
+  if(!Array.isArray(w.alerts)||w.alerts.some(x=>!isObj(x)||!symbolOK(x.symbol)||!["above","below"].includes(x.direction)||!finite(x.level)||x.level<=0)) throw Error("Invalid workspace alerts.");
+  if(!Array.isArray(w.journal)||w.journal.some(x=>!isObj(x)||!symbolOK(x.symbol)||!textOK(x.note)||!textOK(x.tag)||!dateOK(x.date))) throw Error("Invalid workspace journal.");
+  return {...w,selected:symbolOK(w.selected)?w.selected:w.snapshot.symbols[0].symbol,view:["market","research","calendar","risk","journal"].includes(w.view)?w.view:"market",range:[7,30,90].includes(w.range)?w.range:30};
+}
+let storageMessage="";
+let state=structuredClone(defaults);
+try{const saved=localStorage.getItem(storageKey);if(saved)state=checkedWorkspace(JSON.parse(saved));}catch{storageMessage="Saved workspace could not be read. You can import a backup in Data & backup.";}
+function status(message){qs("#status").textContent=message;}
+function save(){
+  try{localStorage.setItem(storageKey,JSON.stringify(state));return true;}catch{status("Browser storage is unavailable or full. Export a workspace backup before closing.");return false;}
+}
+const views={market:"Market",research:"Research",calendar:"Calendar",risk:"Risk & Alerts",journal:"Journal"};
+const quote=(symbol)=>state.snapshot.symbols.find(x=>x.symbol===symbol);
+const selected=()=>quote(state.selected)||{symbol:state.selected,name:code(state.selected),history:[],fundamentals:{}};
+const stocks=()=>state.snapshot.symbols.filter(x=>!["Sector","Index"].includes(x.group));
+const sectors=()=>state.snapshot.symbols.filter(x=>x.group==="Sector");
+const tv=(x)=>"https://www.tradingview.com/chart/?symbol="+encodeURIComponent(x);
+const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+'</a>';
+const trading=(symbol)=>link(tv(symbol),"Open in TradingView");
+const btn=(symbol)=>'<button type="button" data-symbol="'+esc(symbol)+'"'+(state.selected===symbol?' aria-pressed="true"':'')+'>'+esc(code(symbol))+'</button>';
+const empty=(text)=>'<p class="empty">'+esc(text)+'</p>';
+const card=(title,body)=>'<section class="card"><h2>'+esc(title)+'</h2>'+body+'</section>';
+const table=(heads,rows)=>'<div class="table"><table><thead><tr>'+heads.map(x=>'<th scope="col">'+esc(x)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>"<tr>"+row.map(cell=>"<td>"+cell+"</td>").join("")+"</tr>").join("")+'</tbody></table></div>';
+function heading(title,desc){return '<div class="hero"><div class="eyebrow">'+esc(views[state.view])+'</div><h1>'+esc(title)+'</h1><p class="muted">'+esc(desc)+'</p></div>';}
+function quotesTable(list){return list.length?table(["Symbol","Name","Price","Day"],list.map(x=>[btn(x.symbol),esc(x.name),num(x.price),pct(x.change)])):empty("No quotes available.");}
+function watchlist(){
+  return card("Watchlist",'<form id="watchForm"><label>Symbol<input name="symbol" placeholder="NASDAQ:NVDA" required maxlength="42"></label><button>Add</button></form>'+
+  (state.watch.length?table(["Symbol","Last","Day",""],state.watch.map(s=>[btn(s),num(quote(s)?.price),pct(quote(s)?.change),'<button type="button" data-remove-watch="'+esc(s)+'" aria-label="Remove '+esc(s)+'">Remove</button>'])):empty("Add the symbols you follow.")));
+}
+function chartCard(){
+  const x=selected();
+  return '<section class="card"><div class="split"><div><div class="eyebrow">'+esc(x.symbol)+'</div><h2>'+esc(x.name)+'</h2></div><div class="tools">'+[7,30,90].map(n=>'<button data-range="'+n+'" aria-pressed="'+(n===state.range)+'">'+n+'D</button>').join("")+'</div></div><div class="split"><strong>'+num(x.price)+' '+pct(x.change)+'</strong>'+trading(x.symbol)+'</div>'+
+  (x.history?.length>1?'<canvas id="chart" aria-label="Historical closing price chart"></canvas><div id="chartInfo" class="chartinfo muted"></div>':empty("Import historical closes for this symbol to display a local chart."))+'</section>';
+}
+function breadth(list){
+  if(!list.length)return empty("Import stock quotes to show participation.");
+  const up=list.filter(x=>x.change>0).length,down=list.filter(x=>x.change<0).length,flat=list.length-up-down;
+  const highs=list.filter(x=>x.history?.length>=2&&x.price>=Math.max(...x.history.slice(-90,-1).map(p=>p.close))).length;
+  const lows=list.filter(x=>x.history?.length>=2&&x.price<=Math.min(...x.history.slice(-90,-1).map(p=>p.close))).length;
+  return '<div class="split"><span class="pos">'+up+' advancing</span><span class="neg">'+down+' declining</span><span class="muted">'+flat+' flat</span></div><div class="bar" aria-hidden="true"><span style="width:'+up/list.length*100+'%;background:#76d3a8"></span><span style="width:'+down/list.length*100+'%;background:#e38b86"></span></div><p class="muted">'+highs+' highs · '+lows+' lows vs. up to 89 previous closes. Coverage: '+list.length+' stocks in this snapshot.</p>';
+}
+function groupRanks(list){
+  const groups=new Map();
+  for(const x of list){const group=groups.get(x.group)||[];group.push(x.change);groups.set(x.group,group);}
+  const rows=[...groups].map(([group,changes])=>({group,count:changes.length,mean:changes.reduce((a,b)=>a+b,0)/changes.length})).sort((a,b)=>b.mean-a.mean);
+  return rows.length?table(["Industry","Coverage","Avg. day"],rows.map(x=>[esc(x.group),x.count,pct(x.mean)])):empty("No industry data.");
+}
+function heatmap(list){
+  return list.length?'<div class="heat">'+list.map(x=>'<button data-symbol="'+esc(x.symbol)+'" style="background:color-mix(in srgb,'+(x.change>=0?"#24664f":"#843f47")+' '+Math.min(75,30+Math.abs(x.change)*20)+'%,#172535)">'+esc(x.name)+'<br>'+pct(x.change)+'</button>').join("")+'</div>':empty("No sector quotes.");
+}
+function periodReturn(x,days){
+  const h=x.history||[];
+  if(h.length<2)return NaN;
+  const cutoff=new Date(Date.parse(h.at(-1).date)-days*86400000).toISOString().slice(0,10);
+  const start=h.findLast(p=>p.date<=cutoff);
+  return start?(h.at(-1).close/start.close-1)*100:NaN;
+}
+function performance(){
+  const list=[...new Set([...state.snapshot.symbols.filter(x=>x.group==="Index").map(x=>x.symbol),...state.watch])].map(quote).filter(Boolean);
+  return list.length?table(["Symbol","Day","7D","30D","90D"],list.map(x=>[btn(x.symbol),pct(x.change),...[7,30,90].map(n=>pct(periodReturn(x,n)))])):empty("Add symbols with historical closes to compare performance.");
+}
+function trendDistribution(list){
+  const counts=[0,0,0,0];
+  for(const x of list){
+    const closes=(x.history||[]).map(p=>p.close);
+    if(closes.length<55)continue;
+    const average=closes.slice(-50).reduce((a,b)=>a+b,0)/50;
+    const previous=closes.slice(-55,-5).reduce((a,b)=>a+b,0)/50;
+    const above=closes.at(-1)>=average, rising=average>=previous;
+    counts[above?(rising?0:1):(rising?2:3)]++;
+  }
+  const total=counts.reduce((a,b)=>a+b,0);
+  if(!total)return empty("At least 55 historical closes per stock are needed.");
+  const names=["Above rising average","Above falling average","Below rising average","Below falling average"];
+  return table(["Trend vs. 50-close average","Stocks","Share"],names.map((name,i)=>[name,counts[i],num(counts[i]/total*100)+"%"]));
+}
+function market(){
+  const list=stocks(), movers=[...list].sort((a,b)=>Math.abs(b.change)-Math.abs(a.change)).slice(0,6);
+  return heading("Market overview","Start with market participation, sector leadership, and your watchlist.")+
+  '<div class="tiles">'+state.snapshot.symbols.filter(x=>x.group==="Index").slice(0,4).map(x=>'<button class="tile" data-symbol="'+esc(x.symbol)+'"><span class="muted">'+esc(x.name)+'</span><strong>'+num(x.price)+'</strong>'+pct(x.change)+'</button>').join("")+'</div>'+
+  '<div class="grid"><div class="stack">'+chartCard()+card("Sector heat map",heatmap(sectors()))+card("Industry ranks",groupRanks(list))+card("Performance comparison",performance())+'</div><div class="stack">'+watchlist()+card("Market breadth",breadth(list))+card("Trend distribution",trendDistribution(list))+card("Top movers",quotesTable(movers))+'</div></div>';
+}
+function reports(x){
+  const list=(state.snapshot.reports||[]).filter(r=>!r.symbol||r.symbol===x.symbol).sort((a,b)=>b.date.localeCompare(a.date));
+  return list.length?list.map(r=>'<div class="item"><small>'+esc(r.date)+' · '+esc(r.type)+'</small><div>'+(r.url?link(r.url,r.title):esc(r.title))+'</div></div>').join(""):empty("No reports, news, or analyst actions in this snapshot for this symbol.");
+}
+function themes(){
+  const list=state.snapshot.themes||[];
+  return list.length?list.map(t=>{
+    const coverage=t.symbols.map(quote).filter(Boolean), avg=coverage.length?coverage.reduce((a,b)=>a+b.change,0)/coverage.length:NaN;
+    return '<div class="item"><div class="split"><strong>'+esc(t.name)+'</strong>'+pct(avg)+'</div><div class="tools">'+t.symbols.map(btn).join("")+'</div></div>';}).join(""):empty("No theme baskets in this snapshot.");
+}
+function technical(x){
+  const h=x.history||[];
+  if(h.length<2)return empty("Historical closes are needed for technical statistics.");
+  const closes=h.map(p=>p.close);
+  const rows=[["Change over available history",pct((closes.at(-1)/closes[0]-1)*100)],["History high",num(Math.max(...closes))],["History low",num(Math.min(...closes))]];
+  for(const n of [20,50])if(closes.length>=n)rows.push([n+"-close average",num(closes.slice(-n).reduce((a,b)=>a+b,0)/n)]);
+  return table(["Metric","Value"],rows);
+}
+function research(){
+  const x=selected(), metrics=Object.entries(x.fundamentals||{});
+  return heading("Symbol research","Select a ticker to update its chart, fundamentals, statistics, and reports.")+
+  '<div class="grid"><div class="stack">'+chartCard()+card("News, reports & analyst actions",reports(x))+card("Technical statistics",technical(x))+'</div><div class="stack">'+watchlist()+card("Fundamentals",metrics.length?table(["Metric","Value"],metrics.map(([k,v])=>[esc(k),esc(v)])):empty("No fundamentals in this snapshot for this symbol."))+card("Theme tracker",themes())+'</div></div>';
+}
+function calendar(){
+  const rows=(state.snapshot.events||[]).slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const events=(type)=>{const list=rows.filter(e=>e.type.toLowerCase()===type);return list.length?table(["Date","Event","Symbol"],list.map(e=>[esc(e.date),esc(e.title),e.symbol?btn(e.symbol):"—"])):empty("No events in this snapshot.");};
+  return heading("Event calendar","Review earnings and economic releases included in your snapshot.")+
+  '<div class="grid equal">'+card("Earnings",events("earnings"))+card("Economic releases",events("economic"))+'</div>';
+}
+function risk(){
+  const alerts=state.alerts.length?table(["Symbol","Condition","Last","Status",""],state.alerts.map((a,i)=>{
+    const p=quote(a.symbol)?.price,met=a.direction==="above"?p>=a.level:p<=a.level;
+    return [btn(a.symbol),esc(a.direction)+" "+num(a.level),num(p),finite(p)?(met?'<strong class="pos">Condition met</strong>':"Waiting"):"No quote",'<button data-remove-alert="'+i+'">Remove</button>'];
+  })):empty("Add a price level to compare with the latest imported quote.");
+  return heading("Risk & alerts","Size positions and track price levels against the current snapshot.")+
+  '<div class="grid equal">'+card("Position size",'<form id="riskForm"><label>Account value<input name="account" type="number" min=".01" step="any" required></label><label>Risk %<input name="percent" type="number" min=".01" max="100" value="1" step="any" required></label><label>Entry<input name="entry" type="number" min=".01" step="any" required></label><label>Stop<input name="stop" type="number" min=".01" step="any" required></label><button class="primary">Calculate</button></form><p id="riskOutput" role="status" class="muted">Uses whole shares and caps the position at available account value.</p>')+
+  card("Price alerts",'<form id="alertForm"><label>Symbol<input name="symbol" value="'+esc(state.selected)+'" required></label><label>Condition<select name="direction"><option value="above">At or above</option><option value="below">At or below</option></select></label><label>Price<input name="level" type="number" min=".01" step="any" required></label><button>Add</button></form>'+alerts+'<p class="muted">Conditions are checked on imported data. Use TradingView for background notifications.</p>')+'</div>';
+}
+function journal(){
+  const list=state.journal.slice().reverse();
+  return heading("Setup journal","Build a personal record of patterns, decisions, and follow-ups.")+
+  '<div class="grid equal">'+card("Add a setup",'<form id="journalForm"><label>Symbol<input name="symbol" value="'+esc(state.selected)+'" required></label><label>Tag<input name="tag" placeholder="Breakout, pullback, review" maxlength="50"></label><label style="flex-basis:100%">Notes<textarea name="note" rows="5" required maxlength="5000"></textarea></label><button class="primary">Save setup</button></form>')+
+  card("Saved setups",list.length?list.map((x,i)=>'<div class="item"><div class="split"><div>'+btn(x.symbol)+' <strong>'+esc(x.tag)+'</strong> <small>'+esc(x.date)+'</small></div><button data-remove-note="'+(list.length-1-i)+'">Delete</button></div><p style="white-space:pre-wrap">'+esc(x.note)+'</p></div>').join(""):empty("Saved setups appear here."))+'</div>';
+}
+const renderers={market,research,calendar,risk,journal};
+function render(){
+  qs("#source").textContent=(state.snapshot.demo?"Sample data":state.snapshot.label||"Imported data")+" · "+state.snapshot.asOf;
+  qs("#nav").innerHTML=Object.entries(views).map(([key,label])=>'<button data-view="'+key+'" aria-pressed="'+(state.view===key)+'">'+label+'</button>').join("");
+  qs("#app").innerHTML=renderers[state.view]();
+  paintChart();
+}
+function paintChart(active){
+  const canvas=qs("#chart");if(!canvas)return;
+  const x=selected(), h=x.history, cutoff=new Date(Date.parse(h.at(-1).date)-(state.range-1)*86400000).toISOString().slice(0,10);
+  const points=h.filter(p=>p.date>=cutoff);
+  const rect=canvas.getBoundingClientRect(), width=rect.width,height=rect.height,dpr=window.devicePixelRatio||1;
+  if(!width||!height)return;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  const ctx=canvas.getContext("2d");
+  ctx.scale(dpr,dpr);
+  const right=width-61,left=12,top=20,bottom=height-29, values=points.map(p=>p.close);
+  const floor=Math.min(...values)*.995,ceiling=Math.max(...values)*1.005;
+  const px=(i)=>left+(right-left)*(points.length===1?.5:i/(points.length-1));
+  const py=(p)=>bottom-(p.close-floor)/(ceiling-floor)*(bottom-top);
+  ctx.font="12px system-ui";ctx.fillStyle="#a3b5c4";ctx.strokeStyle="#2b3b4b";
+  for(let i=0;i<5;i++){
+    const y=top+(bottom-top)*i/4;
+    ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+    ctx.fillText(num(ceiling-(ceiling-floor)*i/4),right+6,y+4);
+  }
+  const dates=[...new Set([0,Math.floor((points.length-1)/2),points.length-1])];
+  for(const i of dates)ctx.fillText(points[i].date.slice(5),Math.min(px(i),right-34),height-7);
+  const path=()=>points.forEach((p,i)=>i?ctx.lineTo(px(i),py(p)):ctx.moveTo(px(i),py(p)));
+  const gradient=ctx.createLinearGradient(0,top,0,bottom);
+  gradient.addColorStop(0,"#71ddae64");gradient.addColorStop(1,"#71ddae04");
+  ctx.beginPath();path();ctx.lineTo(px(points.length-1),bottom);ctx.lineTo(px(0),bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
+  ctx.beginPath();path();ctx.lineWidth=2;ctx.strokeStyle="#91e4be";ctx.stroke();
+  const i=active===undefined?points.length-1:Math.max(0,Math.min(points.length-1,Math.round((active-left)/(right-left)*(points.length-1))));
+  ctx.beginPath();ctx.arc(px(i),py(points[i]),4,0,Math.PI*2);ctx.fillStyle="#91e4be";ctx.fill();
+  qs("#chartInfo").textContent=points[i].date+" · Close "+num(points[i].close);
+  canvas.onpointermove=(e)=>paintChart(e.clientX-canvas.getBoundingClientRect().left);
+  canvas.onpointerleave=()=>paintChart();
+}
+function transition(){save();render();}
+document.addEventListener("click",e=>{
+  const target=e.target.closest("button");if(!target)return;
+  const d=target.dataset;
+  if(d.view){state.view=d.view;transition();}
+  if(d.symbol){state.selected=d.symbol;if(state.view==="calendar"||state.view==="risk"||state.view==="journal")state.view="research";transition();}
+  if(d.range){state.range=Number(d.range);transition();}
+  if(d.removeWatch){state.watch=state.watch.filter(x=>x!==d.removeWatch);transition();}
+  if(d.removeAlert!==undefined){state.alerts.splice(Number(d.removeAlert),1);transition();}
+  if(d.removeNote!==undefined){state.journal.splice(Number(d.removeNote),1);transition();}
+});
+document.addEventListener("submit",async e=>{
+  const form=e.target;
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(form));
+  const symbol=String(f.symbol||"").trim().toUpperCase();
+  if(["watchForm","alertForm","journalForm"].includes(form.id)&&!symbolOK(symbol)){status("Enter a valid symbol such as NASDAQ:NVDA.");return;}
+  if(form.id==="watchForm"){
+    if(!state.watch.includes(symbol))state.watch.push(symbol);
+    state.selected=symbol;transition();
+  }
+  if(form.id==="alertForm"){state.alerts.push({symbol,direction:f.direction,level:Number(f.level)});transition();}
+  if(form.id==="journalForm"){
+    const note=f.note.trim();if(!note){status("Enter a setup note.");return;}
+    const today=new Date();
+    const date=[today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+    state.journal.push({symbol,note,tag:f.tag.trim(),date});transition();
+  }
+  if(form.id==="riskForm"){
+    const account=Number(f.account),budget=account*Number(f.percent)/100,entry=Number(f.entry),distance=Math.abs(entry-Number(f.stop));
+    const shares=Math.floor(Math.min(budget/distance,account/entry));
+    qs("#riskOutput").textContent=distance&&Number.isSafeInteger(shares)?shares.toLocaleString()+" shares · "+num(shares*distance)+" modeled risk · "+num(shares*entry)+" position value":"Enter distinct entry and stop prices and a valid account value.";
+  }
+  if(form.id==="importForm"){
+    const output=qs("#importStatus");
+    try{
+      const file=qs("#importFile").files[0];
+      if(!file||file.size>10_000_000)throw Error("Select a JSON file of up to 10 MB.");
+      const data=JSON.parse(await file.text());
+      if(isObj(data)&&"workspace" in data){
+        const replacement=checkedWorkspace(data.workspace);
+        if(!confirm("Replace your current local workspace with this backup?"))return;
+        state=replacement;
+      }else{
+        state.snapshot=checkedSnapshot(data);
+        if(!state.watch.includes(state.selected)&&!quote(state.selected))state.selected=state.snapshot.symbols[0].symbol;
+      }
+      const persisted=save();render();form.reset();
+      output.textContent=persisted?"Import complete.":"Import loaded for this session. Export a backup before closing.";
+    }catch(err){output.textContent="Import failed. "+err.message;}
+  }
+});
+function download(value,name){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:"application/json"}));
+  const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+qs("#data").onclick=()=>qs("#dialog").showModal();
+qs("#close").onclick=()=>qs("#dialog").close();
+qs("#example").onclick=()=>download(demo,"market-snapshot-example.json");
+qs("#backup").onclick=()=>download({workspace:state},"market-desk-backup.json");
+window.addEventListener("resize",()=>paintChart());
+render(); if(storageMessage)status(storageMessage);
+</script></body></html>
